@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>量化控制台 · 正在进入</title>
+<style>
+:root{--ink:#1d1d1f;--muted:#6e6e73;--line:rgba(0,0,0,.08);--blue:#0071e3;--bg:#f5f5f7}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center;padding:24px;-webkit-font-smoothing:antialiased}
+.card{width:min(360px,100%);background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px 26px;text-align:center;box-shadow:0 10px 36px rgba(0,0,0,.07)}
+.mark{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;margin-bottom:22px}
+.dot{width:8px;height:8px;border-radius:50%;background:#30d158;box-shadow:0 0 0 4px rgba(48,209,88,.14);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+h1{font-size:22px;line-height:1.2;letter-spacing:-.02em;margin:0 0 10px}p{color:var(--muted);margin:0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+button{margin-top:20px;appearance:none;border:0;border-radius:980px;background:var(--blue);color:#fff;font:600 14px/1 inherit;padding:12px 22px;cursor:pointer}
+button[hidden]{display:none}
+.tip{margin-top:20px;font-size:12px;color:#86868b;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="mark"><span class="dot" id="dot"></span>量化控制台</div>
+  <h1 id="title">正在进入量化控制台…</h1>
+  <p id="msg">正在确认专属设备与实时入口</p>
+  <button id="retry" hidden>重试</button>
+  <p class="tip">仅限已授权设备 · 实时安全跳转</p>
+</main>
+<script>
+(function(){
+  var TOPIC = "quantboard-442b286661a771fa2d7cd4b75f308fa9";
+  var FEED = "https://ntfy.sh/" + TOPIC + "/json?poll=1&since=all";
+  var $ = function(id){ return document.getElementById(id); };
+  function readToken(){
+    var hash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+    var query = new URLSearchParams(location.search || "");
+    var t = hash.get("k") || hash.get("token") || query.get("k") || query.get("token") || "";
+    if (!t) { try { t = localStorage.getItem("qb_token") || ""; } catch(e){} }
+    if (t) { try { localStorage.setItem("qb_token", t); } catch(e){} }
+    return t;
+  }
+  var token = readToken();
+  var busy = false;
+  function fail(title, msg){
+    $("title").textContent = title;
+    $("msg").textContent = msg;
+    $("retry").hidden = false;
+    $("dot").style.background = "#ff9f0a";
+  }
+  async function go(){
+    if (busy) return; busy = true;
+    $("retry").hidden = true;
+    if (!token){ busy = false; fail("仅限已授权手机访问", "请从豆包发来的专属链接打开。"); return; }
+    $("title").textContent = "正在进入量化控制台…";
+    $("msg").textContent = "正在确认专属设备与实时入口";
+    $("dot").style.background = "#30d158";
+    var ctrl = new AbortController();
+    var timer = setTimeout(function(){ ctrl.abort(); }, 9000);
+    try {
+      var res = await fetch(FEED + "&t=" + Date.now(), {cache:"no-store", signal:ctrl.signal});
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("feed " + res.status);
+      var text = await res.text();
+      var rows = [];
+      text.split(/\r?\n/).forEach(function(line){
+        line = line.trim(); if (!line) return;
+        try {
+          var ev = JSON.parse(line);
+          var u = (ev && ev.message ? String(ev.message) : "").trim().replace(/\/$/, "");
+          if (/^https:\/\/[a-z0-9-]+\.tunnelmole\.net$/i.test(u)) rows.push({t: Number(ev.time)||0, u:u});
+        } catch(e){}
+      });
+      rows.sort(function(a,b){ return b.t - a.t; });
+      if (!rows.length) throw new Error("no live endpoint");
+      var target = rows[0].u + "/?token=" + encodeURIComponent(token);
+      $("msg").textContent = "入口已确认，正在跳转";
+      busy = false;
+      location.replace(target);
+    } catch(e) {
+      clearTimeout(timer); busy = false;
+      fail("入口正在恢复", "本机服务或公网通道暂未就绪，页面会自动重试。");
+      setTimeout(go, 8000);
+    }
+  }
+  $("retry").onclick = go;
+  if (!token) fail("仅限已授权手机访问", "请从豆包发来的专属链接打开。");
+  else go();
+})();
+</script>
+</body>
+</html>
