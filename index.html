@@ -24,24 +24,15 @@ button[hidden]{display:none}
 <main class="card">
   <div class="mark"><span class="dot" id="dot"></span>量化控制台</div>
   <h1 id="title">正在进入量化控制台…</h1>
-  <p id="msg">正在确认专属设备与实时入口</p>
+  <p id="msg">正在确认实时入口</p>
   <button id="retry" hidden>重试</button>
-  <p class="tip">仅限已授权设备 · 实时安全跳转</p>
+  <p class="tip">实时入口自动跟随 · 无需密钥</p>
 </main>
 <script>
 (function(){
   var TOPIC = "quantboard-442b286661a771fa2d7cd4b75f308fa9";
   var FEED = "https://ntfy.sh/" + TOPIC + "/json?poll=1&since=all";
   var $ = function(id){ return document.getElementById(id); };
-  function readToken(){
-    var hash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
-    var query = new URLSearchParams(location.search || "");
-    var t = hash.get("k") || hash.get("token") || query.get("k") || query.get("token") || "";
-    if (!t) { try { t = localStorage.getItem("qb_token") || ""; } catch(e){} }
-    if (t) { try { localStorage.setItem("qb_token", t); } catch(e){} }
-    return t;
-  }
-  var token = readToken();
   var busy = false;
   function fail(title, msg){
     $("title").textContent = title;
@@ -52,9 +43,8 @@ button[hidden]{display:none}
   async function go(){
     if (busy) return; busy = true;
     $("retry").hidden = true;
-    if (!token){ busy = false; fail("仅限已授权手机访问", "请从豆包发来的专属链接打开。"); return; }
     $("title").textContent = "正在进入量化控制台…";
-    $("msg").textContent = "正在确认专属设备与实时入口";
+    $("msg").textContent = "正在确认实时入口";
     $("dot").style.background = "#30d158";
     var ctrl = new AbortController();
     var timer = setTimeout(function(){ ctrl.abort(); }, 9000);
@@ -74,10 +64,9 @@ button[hidden]{display:none}
       });
       rows.sort(function(a,b){ return b.t - a.t; });
       if (!rows.length) throw new Error("no live endpoint");
-      var target = rows[0].u + "/?token=" + encodeURIComponent(token);
       $("msg").textContent = "入口已确认，正在跳转";
       busy = false;
-      location.replace(target);
+      location.replace(rows[0].u + "/");
     } catch(e) {
       clearTimeout(timer); busy = false;
       fail("入口正在恢复", "本机服务或公网通道暂未就绪，页面会自动重试。");
@@ -85,8 +74,7 @@ button[hidden]{display:none}
     }
   }
   $("retry").onclick = go;
-  if (!token) fail("仅限已授权手机访问", "请从豆包发来的专属链接打开。");
-  else go();
+  go();
 })();
 </script>
 </body>
