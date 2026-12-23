@@ -26,7 +26,7 @@ button[hidden]{display:none}
   <h1 id="title">正在进入量化控制台…</h1>
   <p id="msg">正在确认实时入口</p>
   <button id="retry" hidden>重试</button>
-  <p class="tip">实时入口自动跟随 · 无需密钥</p>
+  <p class="tip">实时入口自动跟随 · 手机汇总看板 · 无需密钥</p>
 </main>
 <script>
 (function(){
@@ -66,7 +66,7 @@ button[hidden]{display:none}
       if (!rows.length) throw new Error("no live endpoint");
       $("msg").textContent = "入口已确认，正在跳转";
       busy = false;
-      location.replace(rows[0].u + "/");
+      location.replace(rows[0].u + "/m");
     } catch(e) {
       clearTimeout(timer); busy = false;
       fail("入口正在恢复", "本机服务或公网通道暂未就绪，页面会自动重试。");
